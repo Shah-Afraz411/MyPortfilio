@@ -38,6 +38,9 @@ skills:
   - id: tensorflow
     name: TensorFlow/Keras
     category: Deep Learning
+  - id: pytorch
+    name: PyTorch
+    category: Deep Learning
   - id: docker
     name: Docker
     category: DevOps
@@ -54,7 +57,7 @@ skills:
 projects:
   - id: portfolio-site
     name: AI-Powered Portfolio Website
-    uses: [nextjs, fastapi, rag, chromadb, huggingface]
+    uses: [nextjs, fastapi, rag, chromadb, gemini]
     relates_to: [ai, nlp]
   - id: financial-news-analysis
     name: Financial News Analysis & Stock Prediction
@@ -68,3 +71,7 @@ projects:
     name: Law Autocomplete Service
     uses: [python, fastapi, streamlit, vertex-ai, docker]
     relates_to: [ai, nlp]
+  - id: gemstone-image-generation
+    name: Gemstone Image Generation and Classification
+    uses: [python, pytorch, tensorflow]
+    relates_to: [ai]

@@ -4,6 +4,7 @@ import { ExternalLink, Github, X, Send } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { useAudio } from "@/components/audio-provider";
+import { FormattedText } from "@/components/formatted-text";
 
 const projects = [
 	{
@@ -14,7 +15,18 @@ const projects = [
 			"A fully responsive portfolio website built with Next.js, featuring an AI-powered chatbot using RAG technology, smooth animations with Framer Motion, and a minimal design inspired by Rauno.me. The site includes horizontal scrolling, interactive cards, and a custom cursor follower.",
 		technologies: ["Next.js", "Framer Motion", "Tailwind", "RAG", "Gemini"],
 		image: "/projects/portfolio-site.svg",
-		githubUrl: "https://github.com/Shah-Afraz411",
+		demoUrl: "https://syedafraz.vercel.app",
+		githubUrl: "https://github.com/Shah-Afraz411/MyPortfilio",
+	},
+	{
+		id: "gemstone-image-generation",
+		title: "Gemstone Image Generation and Classification",
+		description: "GANs that create gemstone images and a CNN that identifies them",
+		longDescription:
+			"A final-year project at NUST that creates synthetic gemstone images with Vanilla, Conditional and DCGAN models, then identifies gemstones with a CNN trained on real and generated images. The generated images reached an FID score of 46 and the classifier reached 88% accuracy.",
+		technologies: ["PyTorch", "TensorFlow", "DCGAN", "CNN", "Python"],
+		image: "/projects/gemstone-image-generation.svg",
+		githubUrl: "https://github.com/Shah-Afraz411/DCGAN-Gemstone_Dataset_Generation",
 	},
 	{
 		id: "financial-news-analysis",
@@ -127,7 +139,7 @@ export function ProjectsCard() {
 					Projects
 				</h1>
 				<p className="text-lg text-muted-foreground">
-					AI/ML projects spanning NLP, cybersecurity, and intelligent systems
+					AI/ML projects spanning NLP, computer vision, and cybersecurity
 				</p>
 			</div>
 
@@ -301,7 +313,7 @@ export function ProjectsCard() {
 																: "bg-muted text-foreground"
 														}`}
 													>
-														{msg.content}
+														{msg.role === "assistant" ? <FormattedText text={msg.content} /> : msg.content}
 													</div>
 												</div>
 											))}

@@ -9,41 +9,41 @@ const skills = [
 		category: "AI / ML",
 		icon: <TbBrain className="w-5 h-5" />,
 		items: [
-			{ name: "TensorFlow", icon: <SiTensorflow className="w-4 h-4" />, level: 90 },
-			{ name: "PyTorch", icon: <SiPytorch className="w-4 h-4" />, level: 85 },
-			{ name: "Agentic AI", icon: <TbRobot className="w-4 h-4" />, level: 88 },
-			{ name: "LangChain", icon: <TbBrain className="w-4 h-4" />, level: 92 },
-			{ name: "Scikit-learn", icon: <SiScikitlearn className="w-4 h-4" />, level: 90 },
+			{ name: "TensorFlow", icon: <SiTensorflow className="w-4 h-4" /> },
+			{ name: "PyTorch", icon: <SiPytorch className="w-4 h-4" /> },
+			{ name: "Agentic AI", icon: <TbRobot className="w-4 h-4" /> },
+			{ name: "LangChain", icon: <TbBrain className="w-4 h-4" /> },
+			{ name: "Scikit-learn", icon: <SiScikitlearn className="w-4 h-4" /> },
 		],
 	},
 	{
 		category: "Backend",
 		icon: <SiFastapi className="w-5 h-5" />,
 		items: [
-			{ name: "Python", icon: <SiPython className="w-4 h-4" />, level: 95 },
-			{ name: "FastAPI", icon: <SiFastapi className="w-4 h-4" />, level: 92 },
-			{ name: "SQL", icon: <TbSql className="w-4 h-4" />, level: 85 },
-			{ name: "MongoDB", icon: <SiMongodb className="w-4 h-4" />, level: 80 },
+			{ name: "Python", icon: <SiPython className="w-4 h-4" /> },
+			{ name: "FastAPI", icon: <SiFastapi className="w-4 h-4" /> },
+			{ name: "SQL", icon: <TbSql className="w-4 h-4" /> },
+			{ name: "MongoDB", icon: <SiMongodb className="w-4 h-4" /> },
 		],
 	},
 	{
 		category: "Data & Tools",
 		icon: <SiPandas className="w-5 h-5" />,
 		items: [
-			{ name: "Pandas", icon: <SiPandas className="w-4 h-4" />, level: 92 },
-			{ name: "NumPy", icon: <SiNumpy className="w-4 h-4" />, level: 90 },
-			{ name: "Docker", icon: <SiDocker className="w-4 h-4" />, level: 82 },
-			{ name: "Git", icon: <SiGit className="w-4 h-4" />, level: 88 },
+			{ name: "Pandas", icon: <SiPandas className="w-4 h-4" /> },
+			{ name: "NumPy", icon: <SiNumpy className="w-4 h-4" /> },
+			{ name: "Docker", icon: <SiDocker className="w-4 h-4" /> },
+			{ name: "Git", icon: <SiGit className="w-4 h-4" /> },
 		],
 	},
 	{
 		category: "Cloud & DevOps",
 		icon: <TbCloud className="w-5 h-5" />,
 		items: [
-			{ name: "AWS", icon: <SiAmazonwebservices className="w-4 h-4" />, level: 78 },
-			{ name: "GCP", icon: <SiGooglecloud className="w-4 h-4" />, level: 82 },
-			{ name: "Kubernetes", icon: <SiKubernetes className="w-4 h-4" />, level: 72 },
-			{ name: "CI/CD", icon: <TbCloud className="w-4 h-4" />, level: 80 },
+			{ name: "AWS", icon: <SiAmazonwebservices className="w-4 h-4" /> },
+			{ name: "GCP", icon: <SiGooglecloud className="w-4 h-4" /> },
+			{ name: "Kubernetes", icon: <SiKubernetes className="w-4 h-4" /> },
+			{ name: "CI/CD", icon: <TbCloud className="w-4 h-4" /> },
 		],
 	},
 ];
@@ -60,7 +60,7 @@ export function SkillsCard() {
 					Skills
 				</h1>
 				<p className="text-lg text-muted-foreground">
-					Technologies and tools I work with daily
+					Technologies and tools I work with
 				</p>
 			</div>
 
@@ -81,37 +81,15 @@ export function SkillsCard() {
 								{skillGroup.category}
 							</h3>
 						</div>
-						<div className="space-y-3.5">
-							{skillGroup.items.map((item, i) => (
-								<motion.div
+						<div className="flex flex-wrap gap-2.5">
+							{skillGroup.items.map((item) => (
+								<span
 									key={item.name}
-									initial={{ opacity: 0, x: -20 }}
-									animate={{ opacity: 1, x: 0 }}
-									transition={{ delay: idx * 0.1 + i * 0.05 }}
-									className="group cursor-default"
+									className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-foreground/5 border border-border hover:border-foreground/30 transition-colors text-base font-medium"
 								>
-									<div className="flex items-center justify-between mb-1.5">
-										<div className="flex items-center gap-2.5">
-											<span className="text-foreground/50 group-hover:text-foreground/70 transition-colors">
-												{item.icon}
-											</span>
-											<span className="text-base font-medium group-hover:text-foreground/80 transition-colors">
-												{item.name}
-											</span>
-										</div>
-										<span className="text-xs text-muted-foreground/50 font-mono opacity-0 group-hover:opacity-100 transition-opacity">
-											{item.level}%
-										</span>
-									</div>
-									<div className="h-1 w-full bg-foreground/5 rounded-full overflow-hidden">
-										<motion.div
-											className="h-full bg-foreground/20 rounded-full group-hover:bg-foreground/35 transition-colors"
-											initial={{ width: 0 }}
-											animate={{ width: `${item.level}%` }}
-											transition={{ delay: idx * 0.1 + i * 0.08 + 0.2, duration: 0.8, ease: "easeOut" }}
-										/>
-									</div>
-								</motion.div>
+									<span className="text-foreground/50">{item.icon}</span>
+									{item.name}
+								</span>
 							))}
 						</div>
 					</motion.div>
