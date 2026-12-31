@@ -10,15 +10,33 @@ import { ExperienceCard } from "@/components/cards/experience-card";
 import { CertificationsCard } from "@/components/cards/certifications-card";
 import { PublicationsCard } from "@/components/cards/publications-card";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Download, Github, Linkedin, MessageSquare, FolderGit2, Zap, Briefcase, Award, BookOpen } from "lucide-react";
+import { Download, Github, Linkedin, MessageSquare, FolderGit2, Zap, Briefcase, Award, BookOpen, Sparkles } from "lucide-react";
 import { SiPython, SiMongodb, SiFastapi, SiTensorflow, SiPytorch } from "react-icons/si";
 import { TbBrain, TbSql, TbSparkles, TbRobot } from "react-icons/tb";
 import { useAudio } from "@/components/audio-provider";
 
 type CardType = "chatbot" | "projects" | "skills" | "experience" | "certifications" | "publications" | null;
 
+const FIVERR_URL = "https://www.fiverr.com/shah_afraz";
+
+const services = [
+	{
+		title: "Chatbots for your documents",
+		detail: "A web chat that answers from your files and shows its source.",
+	},
+	{
+		title: "Custom image models",
+		detail: "GAN and CNN models trained on your images, with code and a short guide.",
+	},
+	{
+		title: "FastAPI backends",
+		detail: "APIs built or fixed, ready to run in Docker.",
+	},
+];
+
 const cards = [
 	{ id: "hero", label: "Home" },
+	{ id: "services", label: "Services" },
 	{ id: "chatbot", label: "AI Assistant" },
 	{ id: "projects", label: "Projects" },
 	{ id: "skills", label: "Skills" },
@@ -49,7 +67,7 @@ function ProgressIndicator({
 							<div className={`w-2 h-2 rounded-full transition-all duration-300 ${
 								isActive ? 'bg-foreground scale-125' : isPast ? 'bg-foreground/50' : 'bg-border'
 							}`} />
-							<span className={`text-xs font-medium transition-all duration-300 hidden sm:inline ${
+							<span className={`text-xs font-medium transition-all duration-300 hidden md:inline ${
 								isActive ? 'text-foreground' : 'text-muted-foreground/60'
 							}`}>{label}</span>
 						</div>
@@ -323,70 +341,12 @@ export default function Home() {
 		setActiveCard(null);
 	}, [playSound]);
 
-	// Download CV handler
-	const handleDownloadCV = async (e: React.MouseEvent) => {
-		e.preventDefault();
-		e.stopPropagation();
-		
-		try {
-			const apiUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
-			console.log('Fetching CV from:', `${apiUrl}/api/download-cv`);
-			
-			const response = await fetch(`${apiUrl}/api/download-cv`, {
-				method: 'GET',
-				headers: {
-					'Accept': 'application/pdf',
-				},
-			});
-			
-			console.log('Response status:', response.status);
-			
-			if (!response.ok) {
-				const contentType = response.headers.get('content-type');
-				let errorMessage = `Failed to download CV: ${response.status}`;
-				
-				if (contentType?.includes('application/json')) {
-					const errorData = await response.json();
-					errorMessage = errorData.detail || errorMessage;
-				}
-				
-				console.error('Download failed:', errorMessage);
-				throw new Error(errorMessage);
-			}
-
-			const blob = await response.blob();
-			console.log('Blob size:', blob.size, 'bytes');
-			
-			const url = window.URL.createObjectURL(blob);
-			const a = document.createElement('a');
-			a.href = url;
-			a.download = 'Syed_Afraz_CV.pdf';
-			document.body.appendChild(a);
-			a.click();
-			
-			setTimeout(() => {
-				window.URL.revokeObjectURL(url);
-				document.body.removeChild(a);
-			}, 100);
-			
-			console.log('✓ CV downloaded successfully');
-		} catch (error) {
-			console.error('Error downloading CV:', error);
-			const message = error instanceof Error ? error.message : 'Failed to download CV';
-			alert(`${message}\n\nPlease make sure the backend server is running.`);
-		}
-	};
-
 	// Dynamic section labels based on swipe phase
 	const currentSectionLabels = swipePhase === 1 
-		? ["Home", "AI Chat", "Projects", "Skills", "Certs"] 
+		? ["Home", "Services", "AI Chat", "Projects", "Skills", "Certs"] 
 		: swipePhase === 2 
-			? ["Home", "AI Chat", "Projects", "Certs", "Pubs"]
-			: ["Home", "AI Chat", "Projects", "Skills", "Experience"];
-
-	if (!mounted) {
-		return null;
-	}
+			? ["Home", "Services", "AI Chat", "Projects", "Certs", "Pubs"]
+			: ["Home", "Services", "AI Chat", "Projects", "Skills", "Experience"];
 
 	// Continuous zoom calculation based on scroll progress
 	const zoomLevel = 1 - (scrollProgress * 0.28); // Smooth interpolation from 1 to 0.72
@@ -482,13 +442,15 @@ export default function Home() {
 								</div>
 
 									<p className="text-xl sm:text-2xl md:text-3xl text-muted-foreground mb-8 max-w-2xl">
-										AI Engineer & ML Specialist building scalable intelligent systems
+										AI Engineer. I build chatbots that answer from your documents, custom image models and FastAPI backends.
 									</p>
 									
 									{/* Action Buttons */}
 									<div className="flex flex-wrap items-center gap-4 mb-8">
-										<motion.button
-											onClick={(e) => { playSound("click"); handleDownloadCV(e); }}
+										<motion.a
+											href="/Syed_Afraz_CV.pdf"
+											download
+											onClick={() => playSound("click")}
 											className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-foreground text-background hover:bg-foreground/90 transition-all text-base font-medium shadow-lg hover:shadow-xl"
 											whileHover={{ scale: 1.05, y: -2 }}
 											whileTap={{ scale: 0.95 }}
@@ -496,7 +458,7 @@ export default function Home() {
 										>
 											<Download className="w-4 h-4" />
 											<span>Download CV</span>
-										</motion.button>
+										</motion.a>
 										
 										<motion.a
 											href="mailto:syedafrazshah1100@gmail.com?subject=I%20saw%20your%20Portfolio"
@@ -596,6 +558,49 @@ export default function Home() {
 							</motion.div>
 						</section>
 
+						{/* Services Card */}
+						<section className="flex-shrink-0 w-[90vw] sm:w-[78vw] md:w-[68vw] h-screen flex items-center px-4">
+							<motion.div
+								onMouseEnter={() => playSound("hover")}
+								className="w-full h-[85vh] sm:h-[78vh] border border-border bg-white/80 dark:bg-card/80 backdrop-blur-xl p-6 sm:p-10 md:p-16 shadow-2xl rounded-xl overflow-y-auto"
+								whileHover={{ scale: 1.02, y: -8, rotateX: 2 }}
+								transition={{ duration: 0.4, ease: [0.34, 1.56, 0.64, 1] }}
+							>
+								<div className="flex flex-col min-h-full justify-between gap-8">
+									<div>
+										<div className="flex items-center gap-4 mb-6">
+											<div className="w-12 h-12 rounded-2xl bg-foreground/5 border border-border flex items-center justify-center">
+												<Sparkles className="w-6 h-6 text-foreground/70" />
+											</div>
+											<span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">02 / 06</span>
+										</div>
+										<h2 className="text-4xl sm:text-5xl md:text-6xl font-medium mb-4">Services</h2>
+										<p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-xl mb-6 sm:mb-8">
+											Small, clear projects for businesses and teams.
+										</p>
+										<div className="space-y-3 max-w-xl">
+											{services.map((service) => (
+												<div key={service.title} className="px-4 py-3 rounded-xl bg-foreground/5 border border-border">
+													<h3 className="text-base font-medium">{service.title}</h3>
+													<p className="text-sm text-muted-foreground mt-0.5">{service.detail}</p>
+												</div>
+											))}
+										</div>
+									</div>
+									<a
+										href={FIVERR_URL}
+										target="_blank"
+										rel="noopener noreferrer"
+										onClick={() => playSound("click")}
+										className="inline-flex items-center gap-2 self-start px-6 py-3 rounded-full bg-foreground text-background hover:bg-foreground/90 transition-all text-base font-medium shadow-lg"
+									>
+										<span>Hire me on Fiverr</span>
+										<span aria-hidden="true">→</span>
+									</a>
+								</div>
+							</motion.div>
+						</section>
+
 						{/* Chatbot Card */}
 						<section className="flex-shrink-0 w-[90vw] sm:w-[78vw] md:w-[68vw] h-screen flex items-center px-4">
 							<motion.div
@@ -611,7 +616,7 @@ export default function Home() {
 											<div className="w-12 h-12 rounded-2xl bg-foreground/5 border border-border flex items-center justify-center group-hover:bg-foreground/10 transition-colors">
 												<MessageSquare className="w-6 h-6 text-foreground/70" />
 											</div>
-											<span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">02 / 05</span>
+											<span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">03 / 06</span>
 										</div>
 										<h2 className="text-4xl sm:text-5xl md:text-6xl font-medium mb-4 group-hover:text-foreground/80 transition-colors">
 											AI Assistant
@@ -668,7 +673,7 @@ export default function Home() {
 											<div className="w-12 h-12 rounded-2xl bg-foreground/5 border border-border flex items-center justify-center group-hover:bg-foreground/10 transition-colors">
 												<FolderGit2 className="w-6 h-6 text-foreground/70" />
 											</div>
-											<span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">03 / 05</span>
+											<span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">04 / 06</span>
 										</div>
 										<h2 className="text-4xl sm:text-5xl md:text-6xl font-medium mb-4 group-hover:text-foreground/80 transition-colors">
 											Projects
@@ -678,7 +683,7 @@ export default function Home() {
 										</p>
 										{/* Project Preview Tiles */}
 										<div className="grid grid-cols-2 gap-3 max-w-lg">
-											{["Financial News Analysis", "Intrusion Detection", "Law Autocomplete", "AI Portfolio"].map((name, i) => (
+											{["AI Portfolio", "Gemstone GAN and CNN", "Law Autocomplete", "Intrusion Detection"].map((name, i) => (
 												<div key={name} className="px-4 py-3 rounded-xl bg-foreground/5 border border-border group-hover:border-foreground/20 transition-colors">
 													<span className="text-xs text-muted-foreground/40 font-mono">0{i + 1}</span>
 													<p className="text-sm font-medium mt-0.5">{name}</p>
@@ -717,7 +722,7 @@ export default function Home() {
 													<div className="w-12 h-12 rounded-2xl bg-foreground/5 border border-border flex items-center justify-center group-hover:bg-foreground/10 transition-colors">
 														<Zap className="w-6 h-6 text-foreground/70" />
 													</div>
-													<span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">04 / 05</span>
+													<span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">05 / 06</span>
 												</div>
 												<h2 className="text-4xl sm:text-5xl md:text-6xl font-medium mb-4 group-hover:text-foreground/80 transition-colors">
 													Skills
@@ -746,7 +751,7 @@ export default function Home() {
 													<div className="w-12 h-12 rounded-2xl bg-foreground/5 border border-border flex items-center justify-center group-hover:bg-foreground/10 transition-colors">
 														<Award className="w-6 h-6 text-foreground/70" />
 													</div>
-													<span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">04 / 05</span>
+													<span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">05 / 06</span>
 												</div>
 												<h2 className="text-4xl sm:text-5xl md:text-6xl font-medium mb-4 group-hover:text-foreground/80 transition-colors">
 													Certifications
@@ -798,7 +803,7 @@ export default function Home() {
 													<div className="w-12 h-12 rounded-2xl bg-foreground/5 border border-border flex items-center justify-center group-hover:bg-foreground/10 transition-colors">
 														<Briefcase className="w-6 h-6 text-foreground/70" />
 													</div>
-													<span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">05 / 05</span>
+													<span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">06 / 06</span>
 												</div>
 												<h2 className="text-4xl sm:text-5xl md:text-6xl font-medium mb-4 group-hover:text-foreground/80 transition-colors">Experience</h2>
 												<p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-xl mb-6 sm:mb-10">My professional journey in AI and software engineering.</p>
@@ -833,7 +838,7 @@ export default function Home() {
 													<div className="w-12 h-12 rounded-2xl bg-foreground/5 border border-border flex items-center justify-center group-hover:bg-foreground/10 transition-colors">
 														<Award className="w-6 h-6 text-foreground/70" />
 													</div>
-													<span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">05 / 05</span>
+													<span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">06 / 06</span>
 												</div>
 												<h2 className="text-4xl sm:text-5xl md:text-6xl font-medium mb-4 group-hover:text-foreground/80 transition-colors">Certifications</h2>
 												<p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-xl mb-6 sm:mb-10">Professional certifications and credentials.</p>
@@ -866,7 +871,7 @@ export default function Home() {
 													<div className="w-12 h-12 rounded-2xl bg-foreground/5 border border-border flex items-center justify-center group-hover:bg-foreground/10 transition-colors">
 														<BookOpen className="w-6 h-6 text-foreground/70" />
 													</div>
-													<span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">05 / 05</span>
+													<span className="text-xs font-medium uppercase tracking-widest text-muted-foreground/60">06 / 06</span>
 												</div>
 												<h2 className="text-4xl sm:text-5xl md:text-6xl font-medium mb-4 group-hover:text-foreground/80 transition-colors">Publications</h2>
 												<p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-xl mb-6 sm:mb-10">Research papers and publications.</p>

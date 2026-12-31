@@ -1,0 +1,41 @@
+{
+  "title": "Syed Afraz's work experience, jobs, employment history and education",
+  "work_experience": [
+    {
+      "role": "AI Engineer",
+      "company": "CareCloud",
+      "period": "Jul 2025 to present (current job)",
+      "highlights": [
+        "Led automation of healthcare revenue cycle management software",
+        "Designed and deployed AI-based solutions for healthcare applications",
+        "Built scalable backends with async programming, multiprocessing and multithreading"
+      ]
+    },
+    {
+      "role": "AI Developer",
+      "company": "Automotive Artificial Intelligence (AAI)",
+      "period": "Feb 2025 to Jun 2025",
+      "highlights": [
+        "Developed a text autocompletion system using Large Language Models",
+        "Built FastAPI backend services for authentication, profiles and session handling"
+      ]
+    },
+    {
+      "role": "Software Intern",
+      "company": "CARE Pvt. Ltd. (Center for Advanced Research in Engineering)",
+      "period": "Aug 2024 to Jan 2025",
+      "highlights": [
+        "Designed workflows for seller and customer portals",
+        "Designed a database ERD with 30+ entities",
+        "Worked on GAN, ResNet, MLP and Random Forest models"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Bachelor of Computer Engineering",
+      "school": "NUST, Pakistan",
+      "period": "Oct 2020 to Jun 2024"
+    }
+  ]
+}

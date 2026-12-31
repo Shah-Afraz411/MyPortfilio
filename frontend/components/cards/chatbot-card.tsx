@@ -6,12 +6,16 @@ import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAudio } from "@/components/audio-provider";
+import { FormattedText } from "@/components/formatted-text";
 
 type Message = {
   role: "user" | "assistant";
   content: string;
   sources?: string[];
 };
+
+// The free server sleeps when idle, so a first answer can take about a minute
+const REQUEST_TIMEOUT_MS = 90_000;
 
 const suggestedQuestions = [
   "What are Afraz's top skills?",
@@ -50,12 +54,16 @@ export function ChatbotCard() {
     setIsLoading(true);
     playSound("send");
 
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
     try {
       const apiUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
       const response = await fetch(`${apiUrl}/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: userMessage }),
+        signal: controller.signal,
       });
 
       if (!response.ok) {
@@ -78,10 +86,11 @@ export function ChatbotCard() {
         ...prev,
         {
           role: "assistant",
-          content: "Sorry, I couldn't connect to the backend. Please make sure the server is running.",
+          content: "Sorry, I couldn't get an answer just now. The assistant may still be waking up, so please try again in a minute.",
         },
       ]);
     } finally {
+      clearTimeout(timeout);
       setIsLoading(false);
     }
   };
@@ -131,7 +140,7 @@ export function ChatbotCard() {
                 {/* Message Content */}
                 <div className="p-4">
                   <p className="text-sm leading-relaxed whitespace-pre-wrap">
-                    {msg.content}
+                    {msg.role === "assistant" ? <FormattedText text={msg.content} /> : msg.content}
                   </p>
                 </div>
 

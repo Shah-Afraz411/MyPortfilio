@@ -7,7 +7,7 @@ A modern, AI-powered portfolio website built with Next.js and FastAPI. Features 
 - **Frontend**: Next.js 14, React 18, TypeScript, Tailwind CSS
 - **Animation**: Framer Motion for smooth transitions and interactions
 - **Backend**: FastAPI, Python 3.11
-- **AI/ML**: Google Gemini API, Sentence Transformers
+- **AI/ML**: Google Gemini API (answers and embeddings)
 - **Vector Database**: ChromaDB for semantic search
 - **Architecture**: RAG (Retrieval-Augmented Generation)
 
@@ -32,12 +32,12 @@ A modern, AI-powered portfolio website built with Next.js and FastAPI. Features 
 ### Backend Architecture
 - FastAPI server handling chat requests
 - ChromaDB vector database for storing embedded documents
-- Sentence Transformers for generating embeddings
+- Gemini embeddings for semantic search
 - Google Gemini API for natural language generation
 - Project-scoped chat functionality using context filtering
 
 ### RAG Implementation
-1. Documents are chunked and embedded using sentence-transformers
+1. Documents are chunked and embedded using the Gemini API
 2. User queries are embedded and matched against the vector database
 3. Relevant context is retrieved and passed to Gemini
 4. Gemini generates contextual responses based on retrieved information

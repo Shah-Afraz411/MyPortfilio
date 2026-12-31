@@ -13,9 +13,21 @@ const inter = Inter({
   variable: "--font-inter",
 });
 
+const description =
+  "AI Engineer building document chatbots, custom image models (GAN and CNN) and FastAPI backends. See projects, experience and an AI assistant.";
+
 export const metadata: Metadata = {
-  title: "Syed Afraz Portfolio",
-  description: "Modern AI-powered portfolio with minimal design",
+  metadataBase: new URL("https://syedafraz.vercel.app"),
+  title: "Syed Afraz | AI Engineer",
+  description,
+  openGraph: {
+    title: "Syed Afraz | AI Engineer",
+    description,
+    url: "/",
+    siteName: "Syed Afraz",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

@@ -53,12 +53,11 @@ Portfolio Site/
 - FastAPI (Python web framework)
 - LangChain (LLM orchestration)
 - ChromaDB (vector database)
-- Sentence Transformers (embeddings)
-- Hugging Face Inference API (LLM)
+- Google Gemini API (embeddings and LLM)
 
 **AI/ML:**
-- all-MiniLM-L6-v2 (embedding model)
-- Mistral-7B-Instruct (text generation via Hugging Face)
+- gemini-embedding-001 (embedding model)
+- gemini-2.5-flash (text generation)
 
 ### 📅 Development Phases
 
@@ -86,7 +85,7 @@ Before starting, ensure you have:
 - **Node.js 18+** and npm ([Download](https://nodejs.org/))
 - **Python 3.9-3.13** ([Download](https://www.python.org/downloads/))
 - **Git** ([Download](https://git-scm.com/))
-- **Hugging Face Account** (free, for LLM API access)
+- **Google Gemini API key** (free tier, for embeddings and answers)
 
 ### Step 1: Clone the Repository
 
@@ -103,12 +102,12 @@ cd "Portfolio Site"
 cp .env.example .env
 ```
 
-Edit `.env` and add your Hugging Face token:
+Edit `.env` and add your Gemini API key:
 ```env
-HF_API_TOKEN=your_huggingface_token_here
+GEMINI_API_KEY=your_gemini_api_key_here
 ```
 
-**Get your token:** https://huggingface.co/settings/tokens (create a "Read" token)
+Create a free key in Google AI Studio.
 
 ### Step 3: Backend Setup
 
@@ -484,7 +483,7 @@ get_collection_stats()
 ```
 
 **Vector Search Process:**
-1. Convert query to embedding (all-MiniLM-L6-v2)
+1. Convert query to embedding (gemini-embedding-001)
 2. Search ChromaDB collection for similar vectors
 3. Return documents ranked by cosine similarity
 4. Include metadata (source, type, year)
@@ -577,7 +576,7 @@ export const timelineApi = {
 
 1. **ChromaDB over Pinecone/Weaviate**: Free, local-first, no API costs
 2. **Hugging Face over OpenAI**: Free tier, open models, no credit card required
-3. **Sentence Transformers**: Lightweight embeddings (384 dimensions)
+3. **Hosted embeddings**: Gemini embeddings (768 dimensions), so the server needs no PyTorch
 4. **FastAPI over Flask**: Better async support, auto-generated docs
 5. **Zustand over Redux**: Simpler state management, less boilerplate
 

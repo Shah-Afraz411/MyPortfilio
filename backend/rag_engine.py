@@ -3,29 +3,35 @@ RAG Engine for Portfolio Assistant
 Handles document retrieval from ChromaDB vector store and provides
 helper functions for querying portfolio data.
 
-Uses a local Hugging Face model for LLM-powered answer generation.
+Embeddings and answers both come from the Gemini API, so no model is loaded
+into the server's memory.
 """
 
+import asyncio
 import os
+import re
+import threading
 from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
+
+from embeddings import EMBEDDING_MODEL, embed_documents, embed_query
 
 # Load environment variables
 load_dotenv()
 
 # Using Google Gemini API (free tier)
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GEMINI_MODEL = "gemini-2.5-flash"  # Free tier model
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")  # Free tier model
+GEMINI_TIMEOUT_SECONDS = 40
 
 # Configuration
 CHROMA_DB_DIR = Path(__file__).parent / "chroma_db"
 COLLECTION_NAME = "portfolio_data"
-EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
-# Global model instances (loaded once for efficiency)
-_embedding_model = None
+# Global instances (created once for efficiency)
+_init_lock = threading.Lock()
 _chroma_client = None
 _collection = None
 _gemini_model = None
@@ -33,54 +39,49 @@ _gemini_model = None
 
 def initialize_rag_engine(force_reingest=False):
     """
-    Initialize the RAG engine by loading the embedding model,
-    configuring Gemini API, connecting to ChromaDB, and making sure the
-    portfolio_data collection exists — building it from the data folder
-    if it's missing or force_reingest is requested.
+    Initialize the RAG engine: configure Gemini, connect to ChromaDB, and make
+    sure the portfolio_data collection exists, building it from the data folder
+    if it's missing, out of date, or force_reingest is requested.
+
+    Safe to call from several threads: the first call does the work and the
+    others wait for it.
 
     Args:
         force_reingest: If True, delete the existing collection and rebuild it
     """
-    global _embedding_model, _chroma_client, _collection, _gemini_model
+    global _chroma_client, _collection, _gemini_model
 
-    # Lazy imports — keeps startup fast so uvicorn opens the port immediately
-    import chromadb
-    import google.generativeai as genai
-    from chromadb.config import Settings
-    from sentence_transformers import SentenceTransformer
+    with _init_lock:
+        if _collection is not None and not force_reingest:
+            return
 
-    if _embedding_model is None:
-        print("🤖 Loading embedding model...")
-        _embedding_model = SentenceTransformer(EMBEDDING_MODEL)
-        print("✓ Embedding model loaded")
+        # Lazy imports — keeps startup fast so uvicorn opens the port immediately
+        import chromadb
+        import google.generativeai as genai
+        from chromadb.config import Settings
 
-    if _gemini_model is None and GEMINI_API_KEY:
-        print("🧠 Configuring Gemini API...")
-        genai.configure(api_key=GEMINI_API_KEY)
-        _gemini_model = genai.GenerativeModel(GEMINI_MODEL)
-        print("✓ Gemini API configured")
+        if _gemini_model is None and GEMINI_API_KEY:
+            genai.configure(api_key=GEMINI_API_KEY)
+            _gemini_model = genai.GenerativeModel(GEMINI_MODEL)
+            print("✓ Gemini API configured")
 
-    if _chroma_client is None:
-        print("🔧 Connecting to ChromaDB...")
-        _chroma_client = chromadb.PersistentClient(
-            path=str(CHROMA_DB_DIR), settings=Settings(anonymized_telemetry=False)
-        )
+        if _chroma_client is None:
+            print("🔧 Connecting to ChromaDB...")
+            _chroma_client = chromadb.PersistentClient(
+                path=str(CHROMA_DB_DIR), settings=Settings(anonymized_telemetry=False)
+            )
 
-    existing_names = {c.name for c in _chroma_client.list_collections()}
+        if not force_reingest:
+            existing_names = {c.name for c in _chroma_client.list_collections()}
+            if COLLECTION_NAME in existing_names:
+                existing = _chroma_client.get_collection(name=COLLECTION_NAME)
+                # A store built with another embedding model can't be searched
+                if (existing.metadata or {}).get("embedding_model") == EMBEDDING_MODEL:
+                    _collection = existing
+                    print(f"✓ Connected to collection: {COLLECTION_NAME}")
+                    return
 
-    if force_reingest and COLLECTION_NAME in existing_names:
-        print("🔄 Force re-ingest requested - deleting existing collection...")
-        _chroma_client.delete_collection(name=COLLECTION_NAME)
-        existing_names.discard(COLLECTION_NAME)
-        print("✓ Deleted existing collection")
-
-    if COLLECTION_NAME in existing_names:
-        _collection = _chroma_client.get_collection(name=COLLECTION_NAME)
-        print(f"✓ Connected to collection: {COLLECTION_NAME}")
-    else:
-        print(
-            f"📥 Collection '{COLLECTION_NAME}' not found — building vector store from data folder..."
-        )
+        print("📥 Building vector store from data folder...")
         _rebuild_collection()
 
 
@@ -88,31 +89,34 @@ def _rebuild_collection():
     """Build the portfolio_data collection from scratch using the data folder."""
     global _collection
 
-    from build_vector_store import load_all_documents
+    from build_vector_store import load_all_documents, store_documents
 
     documents = load_all_documents()
     if not documents:
-        print("⚠️  No documents found in the data folder — vector store will be empty")
+        print("⚠️ No documents found in the data folder — vector store will be empty")
         _collection = None
         return
 
-    collection = _chroma_client.create_collection(
-        name=COLLECTION_NAME, metadata={"description": "Portfolio data embeddings"}
-    )
-
-    ids = []
-    embeddings = []
-    metadatas = []
-    texts = []
-    for idx, doc in enumerate(documents):
-        ids.append(f"doc_{idx}")
-        embeddings.append(_embedding_model.encode(doc["content"]).tolist())
-        metadatas.append(doc["metadata"])
-        texts.append(doc["content"])
-
-    collection.add(ids=ids, embeddings=embeddings, metadatas=metadatas, documents=texts)
-    _collection = collection
+    # Embed first, so a failed request leaves any existing collection in place
+    embeddings = embed_documents([doc["content"] for doc in documents])
+    _collection = store_documents(_chroma_client, documents, embeddings)
     print(f"✓ Built vector store with {len(documents)} document chunks")
+
+
+def _keyword_search(query: str, top_k: int) -> list[dict[str, Any]]:
+    """
+    Rank documents by how many of the query's words they contain.
+    Used when the vector store or the embedding API is unavailable.
+    """
+    from build_vector_store import load_all_documents
+
+    words = {w for w in re.findall(r"[a-z0-9+#]+", query.lower()) if len(w) > 2}
+    scored = []
+    for doc in load_all_documents():
+        content_words = set(re.findall(r"[a-z0-9+#]+", doc["content"].lower()))
+        scored.append((len(words & content_words), doc))
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    return [{**doc, "distance": None} for _, doc in scored[:top_k]]
 
 
 def get_relevant_docs(query: str, top_k: int = 3) -> list[dict[str, Any]]:
@@ -135,40 +139,32 @@ def get_relevant_docs(query: str, top_k: int = 3) -> list[dict[str, Any]]:
         ...     print(f"Source: {doc['metadata']['source']}")
         ...     print(f"Content: {doc['content'][:100]}...")
     """
-    # Initialize if not already done
-    if _embedding_model is None or _collection is None:
-        initialize_rag_engine()
-
-    # If collection is still None, return empty results
-    if _collection is None:
-        print("⚠️  Vector store not available")
-        return []
-
     try:
-        # Generate query embedding
-        query_embedding = _embedding_model.encode(query).tolist()
+        if _collection is None:
+            initialize_rag_engine()
 
-        # Query ChromaDB
-        results = _collection.query(query_embeddings=[query_embedding], n_results=top_k)
+        if _collection is None:
+            print("⚠️ Vector store not available")
+            return []
 
-        # Format results
+        results = _collection.query(
+            query_embeddings=[embed_query(query)], n_results=top_k
+        )
+
         documents = []
-        if results["documents"] and len(results["documents"][0]) > 0:
-            for idx in range(len(results["documents"][0])):
-                doc = {
-                    "content": results["documents"][0][idx],
+        for idx, content in enumerate(results["documents"][0]):
+            documents.append(
+                {
+                    "content": content,
                     "metadata": results["metadatas"][0][idx],
-                    "distance": results["distances"][0][idx]
-                    if "distances" in results
-                    else None,
+                    "distance": results["distances"][0][idx],
                 }
-                documents.append(doc)
-
+            )
         return documents
 
     except Exception as e:
-        print(f"Error during retrieval: {e}")
-        return []
+        print(f"Error during vector search, using keyword search instead: {e}")
+        return _keyword_search(query, top_k)
 
 
 def get_docs_by_type(doc_type: str, limit: int = 10) -> list[dict[str, Any]]:
@@ -323,11 +319,11 @@ def get_collection_stats() -> dict[str, Any]:
 
 
 # ============================================================================
-# LLM Integration - Hugging Face Inference API
+# LLM Integration - Google Gemini API
 # ============================================================================
 
 
-async def call_gemini_api(prompt: str) -> str:
+async def call_gemini_api(prompt: str) -> str | None:
     """
     Call Google Gemini API with the given prompt.
 
@@ -335,22 +331,23 @@ async def call_gemini_api(prompt: str) -> str:
         prompt: The prompt to send to the model
 
     Returns:
-        Generated text from the model
+        Generated text, or None if Gemini is unavailable or returns nothing
     """
-    # Initialize if not already done
-    if _gemini_model is None:
-        initialize_rag_engine()
-
     if not GEMINI_API_KEY:
-        return "Gemini API key not configured. Please add GEMINI_API_KEY to your .env file."
+        print("⚠️ GEMINI_API_KEY is not set")
+        return None
 
     try:
-        print("🧠 Calling Gemini API...")
-
         import google.generativeai as genai
 
-        # Generate response
-        response = _gemini_model.generate_content(
+        global _gemini_model
+        if _gemini_model is None:
+            genai.configure(api_key=GEMINI_API_KEY)
+            _gemini_model = genai.GenerativeModel(GEMINI_MODEL)
+
+        # Run in a thread so one slow answer doesn't block other requests
+        response = await asyncio.to_thread(
+            _gemini_model.generate_content,
             prompt,
             generation_config=genai.types.GenerationConfig(
                 temperature=0.7,
@@ -358,18 +355,13 @@ async def call_gemini_api(prompt: str) -> str:
                 top_k=40,
                 max_output_tokens=2048,
             ),
+            request_options={"timeout": GEMINI_TIMEOUT_SECONDS},
         )
-
-        # Extract text from response
-        if response.text:
-            print("✅ Gemini response received")
-            return response.text.strip()
-        else:
-            return "No response generated from Gemini API."
+        return response.text.strip() or None
 
     except Exception as e:
         print(f"Error calling Gemini API: {e}")
-        return f"An error occurred while generating the response: {e!s}"
+        return None
 
 
 def generate_fallback_answer(query: str, docs: list[dict[str, Any]]) -> str:
@@ -415,7 +407,7 @@ async def generate_answer(query: str, docs: list[dict[str, Any]]) -> str:
     # Format context from retrieved documents
     context_parts = []
     for doc in docs:
-        content = doc["content"][:1500]
+        content = doc["content"][:4000]
         context_parts.append(content)
 
     context = "\n\n".join(context_parts)
@@ -432,12 +424,8 @@ Question: {query}
 
 Provide a clear, professional, and conversational answer:"""
 
-    # Call Gemini API
-    print(f"🤖 Calling Gemini API with prompt length: {len(prompt)}")
     answer = await call_gemini_api(prompt)
-    print(f"✅ Gemini response: {answer[:100]}...")
-
-    return answer
+    return answer or generate_fallback_answer(query, docs)
 
 
 async def generate_answer_with_sources(

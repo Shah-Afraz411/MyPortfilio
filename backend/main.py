@@ -3,6 +3,7 @@ FastAPI backend for AI Portfolio
 Provides endpoints for RAG-powered chat and project-scoped queries
 """
 
+import asyncio
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -26,16 +27,21 @@ async def lifespan(app: FastAPI):
     """Initialize RAG engine on startup (deferred to background)"""
     print("🚀 Starting up backend...")
 
-    # Defer heavy model loading to background so the port opens immediately
-    import asyncio
-
+    # Build the vector store in a background thread, so the server can answer
+    # health checks and requests while it runs
     async def _init():
         force_reingest = os.getenv("FORCE_REINGEST", "false").lower() == "true"
-        initialize_rag_engine(force_reingest=force_reingest)
+        try:
+            await asyncio.to_thread(
+                initialize_rag_engine, force_reingest=force_reingest
+            )
+        except Exception as e:
+            print(f"❌ Vector store setup failed, will retry on first chat: {e}")
 
-    asyncio.create_task(_init())
+    init_task = asyncio.create_task(_init())
 
     yield
+    init_task.cancel()
     print("👋 Shutting down backend...")
 
 
@@ -160,7 +166,7 @@ async def chat(request: ChatRequest):
     Chat endpoint for RAG-powered Q&A with LLM generation
     """
     try:
-        docs = get_relevant_docs(request.message, top_k=3)
+        docs = await asyncio.to_thread(get_relevant_docs, request.message, top_k=3)
 
         if not docs:
             return ChatResponse(
@@ -253,8 +259,6 @@ async def chat_project_scoped(project_id: str, request: ChatRequest):
 async def manual_reingest():
     """Manually trigger complete data re-ingestion and vector store rebuild"""
     try:
-        import asyncio
-
         print("🔄 Reingesting vector store...")
         await asyncio.to_thread(initialize_rag_engine, force_reingest=True)
         print("✓ Vector store reingested")
