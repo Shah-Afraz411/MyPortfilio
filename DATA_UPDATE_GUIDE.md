@@ -27,7 +27,7 @@ curl http://localhost:8000/stats
     "project": 45
   },
   "collection_name": "portfolio_data",
-  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2"
+  "embedding_model": "models/gemini-embedding-001"
 }
 ```
 
@@ -203,6 +203,8 @@ curl http://localhost:8000/stats
 | Update Project Content | Edit `data/projects/id.md` | **YES** | `curl -X POST localhost:8000/admin/reingest` |
 | Update Project UI Only | Edit `projects-card.tsx` | **NO** | Just refresh browser |
 | Change Project Image | Replace file in `public/projects/` | **NO** | Just refresh browser |
+| Update jobs or education | Edit `data/timeline.json` and `experience-card.tsx` | **YES** | `curl -X POST localhost:8000/admin/reingest` |
+| Replace the CV | Replace `frontend/public/Syed_Afraz_CV.pdf` and the PDF in `data/` | **NO** | Just refresh browser |
 | Add Skill | Edit `data/skills.yaml` | No | N/A |
 
 ---

@@ -1,7 +1,7 @@
 """
 Build Vector Store for RAG
 Loads all portfolio data (markdown, JSON, YAML) and creates embeddings
-using sentence-transformers, storing them in ChromaDB for retrieval.
+using the Gemini API, storing them in ChromaDB for retrieval.
 
 Usage:
     python build_vector_store.py
@@ -9,18 +9,12 @@ Usage:
 
 import json
 import os
-import warnings
 from pathlib import Path
 from typing import Any
 
-import chromadb
 import yaml
-from chromadb.config import Settings
-from sentence_transformers import SentenceTransformer
 
-# Suppress warnings
-warnings.filterwarnings("ignore", category=UserWarning)
-warnings.filterwarnings("ignore", category=FutureWarning)
+from embeddings import EMBEDDING_MODEL, embed_documents, embed_query
 
 # Disable ChromaDB telemetry
 os.environ["ANONYMIZED_TELEMETRY"] = "False"
@@ -29,7 +23,6 @@ os.environ["ANONYMIZED_TELEMETRY"] = "False"
 DATA_DIR = Path(__file__).parent.parent / "data"
 CHROMA_DB_DIR = Path(__file__).parent / "chroma_db"
 COLLECTION_NAME = "portfolio_data"
-EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 
 def load_markdown_files(projects_dir: Path) -> list[dict[str, Any]]:
@@ -197,109 +190,75 @@ def load_all_documents() -> list[dict[str, Any]]:
     return all_documents
 
 
+def store_documents(
+    client, documents: list[dict[str, Any]], embeddings: list[list[float]]
+):
+    """
+    Replace the collection with the given documents and embeddings.
+
+    Returns:
+        The new ChromaDB collection
+    """
+    try:
+        client.delete_collection(name=COLLECTION_NAME)
+    except Exception:
+        pass
+
+    collection = client.create_collection(
+        name=COLLECTION_NAME,
+        metadata={
+            "description": "Portfolio data embeddings",
+            "embedding_model": EMBEDDING_MODEL,
+            "hnsw:space": "cosine",
+        },
+    )
+    collection.add(
+        ids=[f"doc_{idx}" for idx in range(len(documents))],
+        embeddings=embeddings,
+        metadatas=[doc["metadata"] for doc in documents],
+        documents=[doc["content"] for doc in documents],
+    )
+    return collection
+
+
 def build_vector_store(documents: list[dict[str, Any]]):
     """
-    Build the vector store using sentence-transformers and ChromaDB.
+    Build the vector store using Gemini embeddings and ChromaDB.
 
     Args:
         documents: List of documents to embed and store
 
     Returns:
-        Tuple of (client, collection, model) for reuse in testing
+        The ChromaDB collection, or None if there are no documents
     """
     if not documents:
         print("\n⚠️  No documents to process. Exiting.")
-        return None, None, None
+        return None
 
-    print("\n🤖 Initializing embedding model...")
-    print(f"Model: {EMBEDDING_MODEL}")
+    print(f"\n🤖 Embedding documents with {EMBEDDING_MODEL}...")
+    embeddings = embed_documents([doc["content"] for doc in documents])
 
-    # Load the embedding model
-    model = SentenceTransformer(EMBEDDING_MODEL)
+    import chromadb
+    from chromadb.config import Settings
 
-    print("\n🔧 Setting up ChromaDB...")
-
-    # Create ChromaDB client with telemetry disabled
     client = chromadb.PersistentClient(
-        path=str(CHROMA_DB_DIR),
-        settings=Settings(anonymized_telemetry=False, allow_reset=True),
+        path=str(CHROMA_DB_DIR), settings=Settings(anonymized_telemetry=False)
     )
-
-    # Delete existing collection if it exists
-    try:
-        client.delete_collection(name=COLLECTION_NAME)
-        print(f"✓ Deleted existing collection: {COLLECTION_NAME}")
-    except Exception:
-        pass
-
-    # Create new collection
-    collection = client.create_collection(
-        name=COLLECTION_NAME, metadata={"description": "Portfolio data embeddings"}
-    )
-    print(f"✓ Created collection: {COLLECTION_NAME}")
-
-    print("\n🔄 Generating embeddings and storing documents...")
-
-    # Prepare data for ChromaDB
-    ids = []
-    embeddings = []
-    metadatas = []
-    documents_text = []
-
-    for idx, doc in enumerate(documents):
-        # Generate unique ID
-        doc_id = f"doc_{idx}"
-        ids.append(doc_id)
-
-        # Generate embedding
-        embedding = model.encode(doc["content"]).tolist()
-        embeddings.append(embedding)
-
-        # Store metadata and content
-        metadatas.append(doc["metadata"])
-        documents_text.append(doc["content"])
-
-        print(f"✓ Processed: {doc['metadata']['source']}")
-
-    # Add to ChromaDB collection
-    collection.add(
-        ids=ids, embeddings=embeddings, metadatas=metadatas, documents=documents_text
-    )
+    collection = store_documents(client, documents, embeddings)
 
     print("\n✅ Successfully built vector store!")
     print(f"   Location: {CHROMA_DB_DIR}")
     print(f"   Collection: {COLLECTION_NAME}")
     print(f"   Total documents: {len(documents)}")
-
-    # Return client, collection, and model for reuse
-    return client, collection, model
+    return collection
 
 
-def test_retrieval(client, collection, model):
-    """
-    Test the vector store by performing a sample query.
-    Uses the existing client, collection, and model to avoid recreation.
-
-    Args:
-        client: ChromaDB client
-        collection: ChromaDB collection
-        model: SentenceTransformer model
-    """
-    print("\n🧪 Testing retrieval with sample query...")
-
-    if client is None or collection is None or model is None:
-        print("⚠️  Skipping test - vector store not initialized")
-        return
-
-    # Test query
+def test_retrieval(collection):
+    """Test the vector store by performing a sample query."""
     test_query = "Tell me about my AI projects"
-    print(f"Query: '{test_query}'")
+    print(f"\n🧪 Testing retrieval with sample query: '{test_query}'")
 
-    # Generate query embedding
-    query_embedding = model.encode(test_query).tolist()
-
-    # Search
-    results = collection.query(query_embeddings=[query_embedding], n_results=3)
+    results = collection.query(query_embeddings=[embed_query(test_query)], n_results=3)
 
     print("\n📋 Top 3 results:")
     for idx, (doc, metadata) in enumerate(
@@ -323,12 +282,9 @@ def main():
     # Load all documents
     documents = load_all_documents()
 
-    # Build vector store and get client, collection, model
-    client, collection, model = build_vector_store(documents)
-
-    # Test retrieval using the same client, collection, and model
-    if documents and client is not None:
-        test_retrieval(client, collection, model)
+    collection = build_vector_store(documents)
+    if collection is not None:
+        test_retrieval(collection)
 
     print("\n" + "=" * 60)
     print("  Build Complete!")

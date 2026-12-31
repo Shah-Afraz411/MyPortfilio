@@ -8,7 +8,7 @@ services:
     region: oregon
     plan: free
     buildCommand: |
-      cd backend && pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install -r requirements.txt
+      cd backend && pip install -r requirements.txt
     startCommand: |
       cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT
     envVars:
@@ -19,6 +19,6 @@ services:
       - key: PYTHON_VERSION
         value: 3.12.0
       - key: FORCE_REINGEST
-        value: "true"
+        value: "false" # The store is built on start when it is missing
     healthCheckPath: /
     autoDeploy: false  # We deploy via GitHub Actions

@@ -1,4 +1,4 @@
-# Backend Dockerfile - FastAPI with ChromaDB and Sentence Transformers
+# Backend Dockerfile - FastAPI with ChromaDB and the Gemini API
 FROM python:3.12-slim
 
 # Set working directory
