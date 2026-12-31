@@ -57,12 +57,12 @@ function ProgressIndicator({
 	const hiddenCount = 2 - swipePhase;
 
 	return (
-		<div className="flex items-center gap-3">
+		<div className="flex items-center gap-1.5 md:gap-3">
 			{labels.map((label, i) => {
 				const isActive = i === activeIndex;
 				const isPast = i < activeIndex;
 				return (
-					<div key={i} className="flex items-center gap-3">
+					<div key={i} className="flex items-center gap-1.5 md:gap-3">
 						<div className="flex items-center gap-1.5">
 							<div className={`w-2 h-2 rounded-full transition-all duration-300 ${
 								isActive ? 'bg-foreground scale-125' : isPast ? 'bg-foreground/50' : 'bg-border'
@@ -72,7 +72,7 @@ function ProgressIndicator({
 							}`}>{label}</span>
 						</div>
 						{i < labels.length - 1 && (
-							<div className={`w-6 h-px transition-colors duration-300 ${
+							<div className={`w-2 md:w-6 h-px transition-colors duration-300 ${
 								isPast ? 'bg-foreground/40' : 'bg-border'
 							}`} />
 						)}
@@ -562,7 +562,7 @@ export default function Home() {
 						<section className="flex-shrink-0 w-[90vw] sm:w-[78vw] md:w-[68vw] h-screen flex items-center px-4">
 							<motion.div
 								onMouseEnter={() => playSound("hover")}
-								className="w-full h-[85vh] sm:h-[78vh] border border-border bg-white/80 dark:bg-card/80 backdrop-blur-xl p-6 sm:p-10 md:p-16 shadow-2xl rounded-xl overflow-y-auto"
+								className="w-full h-[85vh] sm:h-[78vh] border border-border bg-white/80 dark:bg-card/80 backdrop-blur-xl p-6 sm:p-10 md:p-16 shadow-2xl rounded-xl overflow-y-auto hide-scrollbar"
 								whileHover={{ scale: 1.02, y: -8, rotateX: 2 }}
 								transition={{ duration: 0.4, ease: [0.34, 1.56, 0.64, 1] }}
 							>

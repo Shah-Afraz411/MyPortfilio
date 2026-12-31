@@ -1,12 +1,22 @@
 import { Fragment } from "react";
 
-function withBold(line: string) {
-  return line.split(/\*\*(.+?)\*\*/g).map((part, i) =>
-    i % 2 === 1 ? <strong key={i}>{part}</strong> : <Fragment key={i}>{part}</Fragment>
-  );
+const INLINE = /(\*\*.+?\*\*|\[[^\]]+\]\(https?:\/\/[^\s)]+\)|\*[^\s*](?:[^*]*[^\s*])?\*)/g;
+
+function formatInline(line: string) {
+  return line.split(INLINE).map((part, i) => {
+    if (i % 2 === 0) return <Fragment key={i}>{part}</Fragment>;
+    if (part.startsWith("**")) return <strong key={i}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith("*")) return <em key={i}>{part.slice(1, -1)}</em>;
+    const [, label, url] = part.match(/^\[([^\]]+)\]\((.+)\)$/) ?? [];
+    return (
+      <a key={i} href={url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+        {label}
+      </a>
+    );
+  });
 }
 
-/** Shows the simple Markdown that the assistant writes: bold text, headings and bullets. */
+/** Shows the simple Markdown that the assistant writes: bold and italic text, links, headings and bullets. */
 export function FormattedText({ text }: { text: string }) {
   return (
     <>
@@ -17,13 +27,13 @@ export function FormattedText({ text }: { text: string }) {
           return (
             <span key={i} className="flex gap-2">
               <span aria-hidden="true">•</span>
-              <span>{withBold(bullet[1])}</span>
+              <span>{formatInline(bullet[1])}</span>
             </span>
           );
         }
         return (
           <span key={i} className="block min-h-[0.75em]">
-            {heading ? <strong>{heading[1]}</strong> : withBold(line)}
+            {heading ? <strong>{heading[1]}</strong> : formatInline(line)}
           </span>
         );
       })}
