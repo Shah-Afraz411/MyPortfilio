@@ -16,6 +16,7 @@ type Message = {
 
 // The free server sleeps when idle, so a first answer can take about a minute
 const REQUEST_TIMEOUT_MS = 90_000;
+const SLOW_NOTICE_MS = 6_000;
 
 const suggestedQuestions = [
   "What are Afraz's top skills?",
@@ -37,6 +38,7 @@ export function ChatbotCard() {
   );
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isSlow, setIsSlow] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -56,6 +58,7 @@ export function ChatbotCard() {
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    const slowNotice = setTimeout(() => setIsSlow(true), SLOW_NOTICE_MS);
 
     try {
       const apiUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
@@ -91,6 +94,8 @@ export function ChatbotCard() {
       ]);
     } finally {
       clearTimeout(timeout);
+      clearTimeout(slowNotice);
+      setIsSlow(false);
       setIsLoading(false);
     }
   };
@@ -184,6 +189,11 @@ export function ChatbotCard() {
                   <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce [animation-delay:0.1s]" />
                   <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce [animation-delay:0.2s]" />
                 </div>
+                {isSlow && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Waking up the assistant. The first answer can take up to a minute.
+                  </p>
+                )}
               </div>
             </motion.div>
           )}
