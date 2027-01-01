@@ -17,8 +17,6 @@ import { useAudio } from "@/components/audio-provider";
 
 type CardType = "chatbot" | "projects" | "skills" | "experience" | "certifications" | "publications" | null;
 
-const FIVERR_URL = "https://www.fiverr.com/shah_afraz";
-
 const services = [
 	{
 		title: "Chatbots for your documents",
@@ -119,6 +117,12 @@ export default function Home() {
 
 	useEffect(() => {
 		setMounted(true);
+
+		// The free server sleeps when idle, so wake it before the visitor opens the chat
+		const apiUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+		if (apiUrl) {
+			fetch(apiUrl, { mode: "no-cors" }).catch(() => {});
+		}
 	}, []);
 
 	// Restore scroll position after returning from a card detail view
@@ -588,13 +592,11 @@ export default function Home() {
 										</div>
 									</div>
 									<a
-										href={FIVERR_URL}
-										target="_blank"
-										rel="noopener noreferrer"
+										href="mailto:syedafrazshah1100@gmail.com?subject=I%20saw%20your%20Portfolio"
 										onClick={() => playSound("click")}
 										className="inline-flex items-center gap-2 self-start px-6 py-3 rounded-full bg-foreground text-background hover:bg-foreground/90 transition-all text-base font-medium shadow-lg"
 									>
-										<span>Hire me on Fiverr</span>
+										<span>Get in Touch</span>
 										<span aria-hidden="true">→</span>
 									</a>
 								</div>
